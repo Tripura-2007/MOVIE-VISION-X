@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}My Bookings | Movie Vision-X{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
+  <div>
+    <h1 style="font-size:1.6rem;">My Bookings</h1>
+    <p style="color:var(--muted);">Signed in as <strong>{{ current_user.email }}</strong> ({{ current_user.city }})</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">Book Another Movie</a>
+</div>
+
+<section class="card" style="margin-bottom:1.5rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h2 style="font-size:1.1rem; margin-bottom:0.25rem;">Amazon SNS Email Alerts</h2>
+      <p style="color:var(--muted); font-size:0.9rem;">
+        Subscribe your email to the project SNS topic to receive booking alerts. AWS sends a confirmation link valid for 48 hours; you must click <strong>Confirm subscription</strong> before alerts arrive.
+      </p>
+    </div>
+    {% if sns_configured %}
+      <form method="POST" action="{{ url_for('subscribe_sns') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-secondary">Subscribe {{ current_user.email }}</button>
+      </form>
+    {% else %}
+      <span class="badge badge-warning">SNS_TOPIC_ARN not set</span>
+    {% endif %}
+  </div>
+</section>
+
+{% if db_error %}
+  <div class="alert alert-danger">{{ db_error }}</div>
+{% endif %}
+
+{% if bookings %}
+  <div style="display:grid; gap:1rem;">
+    {% for bk in bookings %}
+      <article class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem; flex-wrap:wrap;">
+            <strong>{{ bk.movie_title }}</strong>
+            {% if bk.status == 'CONFIRMED' %}
+              <span class="badge badge-success">CONFIRMED</span>
+            {% else %}
+              <span class="badge badge-danger">{{ bk.status }}</span>
+            {% endif %}
+            <span class="badge">{{ bk.booking_id }}</span>
+          </div>
+          <p style="color:var(--muted); font-size:0.9rem;">
+            {{ bk.theater }} ({{ bk.city }}) &middot; {{ bk.show_date }} at {{ bk.show_time }}
+          </p>
+          <p style="font-size:0.92rem; margin-top:0.25rem;">
+            Seats: <strong style="color:var(--accent);">{{ bk.seats | join(", ") }}</strong>
+            &middot; Total: <strong>${{ bk.total_amount }}</strong>
+          </p>
+        </div>
+
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <a href="{{ url_for('booking_confirmation', booking_id=bk.booking_id) }}" class="btn btn-secondary btn-sm">View Receipt</a>
+          {% if bk.status == 'CONFIRMED' %}
+            <form method="POST" action="{{ url_for('cancel_booking', booking_id=bk.booking_id) }}" onsubmit="return confirm('Cancel booking {{ bk.booking_id }} and release your seats?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger btn-sm">Cancel Booking</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <h2 style="font-size:1.15rem; margin-bottom:0.35rem;">No Bookings Yet</h2>
+    <p style="color:var(--muted); margin-bottom:1rem;">You have not booked any movie tickets yet.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Explore Showtimes</a>
+  </div>
+{% endif %}
+{% endblock %}

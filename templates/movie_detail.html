@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} - Select Seats | Movie Vision-X{% endblock %}
+
+{% block head_extra %}
+<style>
+  .layout-split {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .screen-banner {
+    text-align: center;
+    padding: 0.45rem;
+    margin: 0.75rem auto 1.25rem;
+    max-width: 420px;
+    border-top: 3px solid var(--accent);
+    border-radius: 50% 50% 0 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .seat-grid-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    align-items: center;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+  }
+
+  .seat-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .row-label {
+    width: 1.5rem;
+    text-align: center;
+    font-weight: 700;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .seat-item {
+    position: relative;
+  }
+
+  .seat-item input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .seat-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.3rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+  }
+
+  .seat-item input:focus-visible + .seat-box {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .seat-item input:checked + .seat-box {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #111827;
+    transform: translateY(-1px);
+  }
+
+  .seat-box.booked {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 1.1rem;
+    flex-wrap: wrap;
+    margin-top: 1.1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .legend-swatch {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+  .legend-swatch.selected { background: var(--accent); border-color: var(--accent); }
+  .legend-swatch.booked { background: rgba(239, 68, 68, 0.25); border-color: rgba(239, 68, 68, 0.45); }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 840px) {
+    .layout-split { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:1rem;">
+  <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">&larr; Back to Showtimes</a>
+</div>
+
+<div class="layout-split">
+  <section class="card">
+    <h1 style="font-size:1.5rem; margin-bottom:0.25rem;">{{ movie.title }}</h1>
+    <p style="color:var(--muted); margin-bottom:0.8rem;">
+      {{ movie.theater }} &middot; {{ movie.city }} &middot; {{ movie.show_date }} at {{ movie.show_time }}
+    </p>
+
+    <div class="screen-banner">Cinema Screen This Way</div>
+
+    <form id="booking-form" method="POST" action="{{ url_for('book_tickets', movie_id=movie.movie_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="seat-grid-wrap" role="group" aria-label="Seat map">
+        {% for row in seat_rows %}
+          <div class="seat-row">
+            <span class="row-label">{{ row }}</span>
+            {% for col in seat_cols %}
+              {% set seat_id = row ~ col %}
+              {% if seat_id in booked_set %}
+                <span class="seat-box booked" title="Seat {{ seat_id }} is already booked" aria-label="Seat {{ seat_id }} booked">{{ seat_id }}</span>
+              {% else %}
+                <label class="seat-item">
+                  <input type="checkbox" name="seats" value="{{ seat_id }}" class="seat-checkbox">
+                  <span class="seat-box">{{ seat_id }}</span>
+                </label>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="legend-swatch"></span> Available</span>
+        <span class="legend-item"><span class="legend-swatch selected"></span> Selected</span>
+        <span class="legend-item"><span class="legend-swatch booked"></span> Booked</span>
+      </div>
+    </form>
+  </section>
+
+  <aside class="card">
+    <h2 style="font-size:1.2rem; margin-bottom:0.85rem;">Booking Summary</h2>
+
+    <div class="summary-row">
+      <span>Genre / Language</span>
+      <span>{{ movie.genre }} &middot; {{ movie.language }}</span>
+    </div>
+    <div class="summary-row">
+      <span>Ticket Price</span>
+      <span>${{ "%.2f"|format(movie.price) }} / seat</span>
+    </div>
+    <div class="summary-row">
+      <span>Available Seats</span>
+      <span>{{ movie.available_seats }} / {{ movie.total_seats }}</span>
+    </div>
+    <div class="summary-row">
+      <span>Selected Seats</span>
+      <span id="selected-seats-text" style="font-weight:600; color:var(--accent);">None</span>
+    </div>
+    <div class="summary-row" style="border-bottom:none; font-size:1.1rem; font-weight:700; margin-top:0.25rem;">
+      <span>Total</span>
+      <span id="total-price-text" style="color:var(--accent);">$0.00</span>
+    </div>
+
+    <p id="seat-limit-warning" class="alert alert-warning" style="display:none; margin-top:0.85rem;">
+      Maximum {{ max_seats }} seats allowed per booking.
+    </p>
+
+    {% if movie.available_seats == 0 %}
+      <div class="alert alert-danger" style="margin-top:1rem;">This showtime is sold out.</div>
+    {% elif current_user %}
+      <button type="submit" form="booking-form" id="confirm-btn" class="btn btn-primary" style="width:100%; margin-top:1rem;" disabled>
+        Confirm &amp; Book Tickets
+      </button>
+      <p style="color:var(--muted); font-size:0.82rem; margin-top:0.75rem;">
+        Seats are reserved atomically via DynamoDB <code>TransactWriteItems</code>, and a confirmation alert is published to Amazon SNS.
+      </p>
+    {% else %}
+      <a href="{{ url_for('login', next=url_for('movie_detail', movie_id=movie.movie_id)) }}" class="btn btn-primary" style="width:100%; margin-top:1rem;">
+        Log In to Book Selected Seats
+      </a>
+    {% endif %}
+  </aside>
+</div>
+
+<script>
+  (function () {
+    const unitPrice = {{ "%.2f"|format(movie.price) }};
+    const maxSeats = {{ max_seats }};
+    const checkboxes = document.querySelectorAll(".seat-checkbox");
+    const seatsText = document.getElementById("selected-seats-text");
+    const totalText = document.getElementById("total-price-text");
+    const confirmBtn = document.getElementById("confirm-btn");
+    const limitWarning = document.getElementById("seat-limit-warning");
+
+    function updateSummary(changedBox) {
+      const checked = Array.from(checkboxes).filter((cb) => cb.checked);
+      if (checked.length > maxSeats && changedBox) {
+        changedBox.checked = false;
+        limitWarning.style.display = "block";
+        return updateSummary(null);
+      }
+      if (checked.length <= maxSeats) {
+        limitWarning.style.display = "none";
+      }
+      const names = checked.map((cb) => cb.value);
+      seatsText.textContent = names.length ? names.join(", ") : "None";
+      totalText.textContent = "$" + (names.length * unitPrice).toFixed(2);
+      if (confirmBtn) {
+        confirmBtn.disabled = names.length === 0;
+      }
+    }
+
+    checkboxes.forEach((cb) => {
+      cb.addEventListener("change", () => updateSummary(cb));
+    });
+  })();
+</script>
+{% endblock %}

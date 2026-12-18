@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Create Account | Movie Vision-X{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:490px; margin:1.5rem auto;">
+  <h1 style="font-size:1.5rem; margin-bottom:0.35rem;">Create Your Account</h1>
+  <p style="color:var(--muted); margin-bottom:1.25rem;">Register once to book seats and track your tickets securely in
+    DynamoDB.</p>
+
+  <form method="POST" action="{{ url_for('register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label for="full_name">Full Name</label>
+      <input type="text" id="full_name" name="full_name" value="{{ full_name }}" required minlength="2" maxlength="80"
+        placeholder="Alex Rivera">
+    </div>
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" value="{{ email }}" required autocomplete="email"
+        placeholder="alex@example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="city">Preferred City</label>
+      <input type="text" id="city" name="city" value="{{ city }}" required minlength="2" maxlength="50"
+        placeholder="Hyderabad">
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password (minimum 8 characters)</label>
+      <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
+    </div>
+
+    <div class="form-group">
+      <label for="confirm_password">Confirm Password</label>
+      <input type="password" id="confirm_password" name="confirm_password" required minlength="8"
+        autocomplete="new-password">
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.25rem;">Create Account</button>
+  </form>
+
+  <p style="color:var(--muted); font-size:0.9rem; margin-top:1.1rem; text-align:center;">
+    Already registered? <a href="{{ url_for('login') }}">Log in here</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Booking Receipt {{ booking.booking_id }} | Movie Vision-X{% endblock %}
+
+{% block head_extra %}
+<style>
+  .receipt-card { max-width: 640px; margin: 1rem auto; }
+  .receipt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .receipt-label { color: var(--muted); }
+  .receipt-value { font-weight: 600; text-align: right; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card receipt-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+    <div>
+      <h1 style="font-size:1.5rem;">Ticket Confirmation</h1>
+      <p style="color:var(--muted); font-size:0.9rem;">Stored securely in Amazon DynamoDB</p>
+    </div>
+    {% if booking.status == 'CONFIRMED' %}
+      <span class="badge badge-success">CONFIRMED</span>
+    {% else %}
+      <span class="badge badge-danger">{{ booking.status }}</span>
+    {% endif %}
+  </div>
+
+  <div class="receipt-row">
+    <span class="receipt-label">Booking ID</span>
+    <span class="receipt-value"><code>{{ booking.booking_id }}</code></span>
+  </div>
+  <div class="receipt-row">
+    <span class="receipt-label">Movie</span>
+    <span class="receipt-value">{{ booking.movie_title }}</span>
+  </div>
+  <div class="receipt-row">
+    <span class="receipt-label">Theater &amp; City</span>
+    <span class="receipt-value">{{ booking.theater }} ({{ booking.city }})</span>
+  </div>
+  <div class="receipt-row">
+    <span class="receipt-label">Showtime</span>
+    <span class="receipt-value">{{ booking.show_date }} at {{ booking.show_time }}</span>
+  </div>
+  <div class="receipt-row">
+    <span class="receipt-label">Seats</span>
+    <span class="receipt-value" style="color:var(--accent);">{{ booking.seats | join(", ") }}</span>
+  </div>
+  <div class="receipt-row">
+    <span class="receipt-label">Total Amount</span>
+    <span class="receipt-value">${{ booking.total_amount }}</span>
+  </div>
+  <div class="receipt-row">
+    <span class="receipt-label">Amazon SNS Status</span>
+    <span class="receipt-value">
+      {% if booking.sns_status == 'ACCEPTED_BY_SNS' %}
+        <span class="badge badge-success">Accepted by SNS</span>
+      {% elif booking.sns_status == 'SKIPPED_NO_TOPIC' %}
+        <span class="badge badge-warning">Topic Not Configured</span>
+      {% else %}
+        <span class="badge badge-danger">{{ booking.sns_status or 'Pending' }}</span>
+      {% endif %}
+    </span>
+  </div>
+  {% if booking.sns_message_id %}
+    <div class="receipt-row" style="border-bottom:none;">
+      <span class="receipt-label">SNS Message ID</span>
+      <span class="receipt-value" style="font-size:0.82rem;"><code>{{ booking.sns_message_id }}</code></span>
+    </div>
+  {% endif %}
+
+  <div class="alert alert-info" style="margin-top:1rem; font-size:0.88rem;">
+    <strong>About Amazon SNS Email Delivery:</strong> An SNS topic broadcasts alerts to all <em>confirmed</em> subscribers. If you have not confirmed your email subscription yet, visit <a href="{{ url_for('dashboard') }}">My Bookings</a> to subscribe and click the AWS confirmation link in your inbox.
+  </div>
+
+  <div class="no-print" style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:1.25rem;">
+    <button type="button" onclick="window.print()" class="btn btn-secondary">Print Ticket</button>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Go to My Bookings</a>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Browse More Movies</a>
+  </div>
+</div>
+{% endblock %}
