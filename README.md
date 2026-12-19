@@ -162,7 +162,106 @@ Attach this customer-managed policy to an EC2 IAM Role named `MovieVisionX-EC2-R
 
 ---
 
-## EC2 Deployment Guide (Ubuntu 24.04 LTS)
+## EC2 Deployment Guide (Amazon Linux 2023)
+
+> **Note:** GitHub hosts your source code repository. Flask/Boto3 backends require a compute server (such as Amazon EC2) rather than GitHub Pages.
+
+### 1. Install Dependencies & Clone Repository
+
+```bash
+sudo dnf update -y
+sudo dnf install -y git python3 python3-pip nginx
+aws sts get-caller-identity   # Verify MovieVisionX-EC2-Role is attached
+
+mkdir -p /home/ec2-user/MovieVisionX
+cd /home/ec2-user/MovieVisionX
+git clone https://github.com/Tripura-2007/MOVIE-VISION-X.git .
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 2. Configure `/etc/movievisionx.env` & Seed Sample Data
+
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+sudo cp .env.example /etc/movievisionx.env
+sudo chown root:ec2-user /etc/movievisionx.env
+sudo chmod 640 /etc/movievisionx.env
+sudo nano /etc/movievisionx.env
+```
+
+Load the environment variables and initialize sample movies + an admin account:
+
+```bash
+set -a && source /etc/movievisionx.env && set +a
+flask --app app.py seed-movies
+flask --app app.py create-admin
+```
+
+### 3. Configure `systemd` Service (`/etc/systemd/system/movievisionx.service`)
+
+```ini
+[Unit]
+Description=Gunicorn service for Movie Vision-X
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/home/ec2-user/MovieVisionX
+EnvironmentFile=/etc/movievisionx.env
+Environment="PATH=/home/ec2-user/MovieVisionX/.venv/bin"
+ExecStart=/home/ec2-user/MovieVisionX/.venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start Gunicorn:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now movievisionx
+curl -s http://127.0.0.1:8000/health
+```
+
+### 4. Configure Nginx Reverse Proxy (`/etc/nginx/conf.d/movievisionx.conf`) & SELinux
+
+```bash
+sudo setsebool -P httpd_can_network_connect true
+```
+
+```nginx
+server {
+    listen 80;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+*(If `sudo nginx -t` warns about a conflicting default server on port `80`, comment out the default `server { ... }` block in `/etc/nginx/nginx.conf`, then restart Nginx.)*
+
+```bash
+sudo nginx -t
+sudo systemctl enable --now nginx
+curl -s http://localhost/health
+```
+
+---
+
+## EC2 Deployment Guide (Ubuntu 24.04 LTS Alternative)
 
 ### 1. Install Dependencies & Clone Repository
 
