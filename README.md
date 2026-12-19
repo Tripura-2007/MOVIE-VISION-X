@@ -6,6 +6,11 @@
 ![Amazon DynamoDB](https://img.shields.io/badge/AWS-DynamoDB-4053D6?logo=amazondynamodb&logoColor=white)
 ![Amazon SNS](https://img.shields.io/badge/AWS-SNS-FF4F8B?logo=amazonwebservices&logoColor=white)
 ![AWS IAM](https://img.shields.io/badge/AWS-IAM%20Least%20Privilege-DD344C?logo=amazonwebservices&logoColor=white)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Amazon%20EC2-10B981?logo=amazonwebservices&logoColor=white)](http://52.64.112.122)
+
+> **Live Application URL:** http://52.64.112.122  
+> **Health Check Endpoint:** http://52.64.112.122/health  
+> *(Hosted on Amazon EC2 in `ap-southeast-2`; if the EC2 instance is stopped/restarted or terminated for lab cleanup, update this IP accordingly.)*
 
 A cloud-native movie ticket booking web application built with **Python**, **Flask**, and **Boto3**, deployed on **Amazon EC2** behind **Gunicorn** and **Nginx**, backed by **Amazon DynamoDB** and **Amazon SNS**, and secured with an **EC2 IAM Instance Profile** (zero hardcoded AWS credentials).
 
